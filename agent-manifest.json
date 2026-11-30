@@ -1,0 +1,82 @@
+{
+  "brand": "Second Seat Assistant",
+  "networks": [
+    {
+      "name": "second_seat",
+      "front_man": "second_seat_assistant",
+      "hocon": "./second_seat.network.json",
+      "description": "Browse resale listings, and list a ticket for sale after the organizer's own site checks the price.",
+      "tags": [
+        "agentified-website",
+        "ticket-resale",
+        "face-value"
+      ],
+      "sample_queries": [
+        "Which Winter Orchestra tickets are for sale, and were their prices checked?",
+        "I want to sell 2 Stalls A tickets for the Fernquay Winter Orchestra on 12 February at 160 dollars each.",
+        "What is the most I can ask for a Quayside Jazz standing ticket?",
+        "Can you take my payment details and sell the tickets for me?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://fv-demo-hall.github.io"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the partner sites in allowed_peers, after the visitor agrees, plus page-local actions. Its page code also reads the organizer's shared price check through the organizer's action bridge."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "second_seat",
+    "front_man": "second_seat_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#3b2a6b"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "second_seat",
+        "front_man": "second_seat_assistant",
+        "aliases": [
+          "second_seat",
+          "second_seat_assistant"
+        ],
+        "url": "second_seat"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_market_state",
+      "check_listing_price",
+      "publish_listing",
+      "get_listing"
+    ]
+  }
+}

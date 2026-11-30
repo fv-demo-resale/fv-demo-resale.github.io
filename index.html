@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Second Seat: resale tickets, priced within the organizer's cap</title>
+    <meta name="description" content="A demo resale board that asks each event organizer's own site to check a price before a listing goes up. Made up for a demo: nothing is sold.">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="script.js"></script>
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <p class="brand">Second Seat</p>
+      <nav aria-label="Main navigation"><a href="#board-heading">Listings</a><a href="#sell">Sell a ticket</a><a href="#how">How prices are checked</a><a href="#assistant">Ask us</a></nav>
+    </header>
+    <main>
+      <section class="hero">
+        <h1>Can't go? Pass your ticket on at a fair price.</h1>
+        <p>Before a listing goes up, Second Seat asks the event organizer's own site whether the price is within its published resale cap. We never set the cap ourselves.</p>
+        <p class="demo-note">Demo board: listings and events are made up. Nothing is sold and no payment is taken.</p>
+      </section>
+
+      <section aria-labelledby="board-heading">
+        <h2 id="board-heading">Listings</h2>
+        <div id="board" class="board"><noscript>Please enable JavaScript to see the listings.</noscript></div>
+      </section>
+
+      <section id="sell" aria-labelledby="sell-heading">
+        <h2 id="sell-heading">Sell a ticket</h2>
+        <form id="sell-form" class="sell-form">
+          <label>Organizer <select id="sell-organizer" name="organizer" required></select></label>
+          <label>Event <input name="event_title" value="Fernquay Winter Orchestra" maxlength="120" required></label>
+          <label>Date <input name="date" type="date" value="2027-02-12"></label>
+          <label>Seat tier <input name="tier_name" value="Stalls A" maxlength="60" required></label>
+          <label>Tickets <input name="quantity" type="number" min="1" max="20" value="2" required></label>
+          <label>Price per ticket (USD) <input name="price" type="number" min="0.01" step="0.01" value="160" required></label>
+          <input type="hidden" name="price_basis" value="per_ticket">
+          <div class="buttons">
+            <button type="button" id="sell-check" class="secondary">Check the price</button>
+            <button type="submit">Publish</button>
+          </div>
+        </form>
+        <div id="sell-result" class="sell-result" aria-live="polite"></div>
+      </section>
+
+      <section id="how" aria-labelledby="how-heading">
+        <h2 id="how-heading">How prices are checked</h2>
+        <p>Organizers that publish resale terms in the open <a href="https://namkg-blip.github.io/face-value/terms-format.html" data-fact="terms_format">face-value-terms format</a> also share a price check through their site's action bridge. Second Seat's code opens that bridge in a hidden frame and sends only the event, date, seat tier, number of tickets and price. The organizer's code answers. A listing over the cap is not published. A listing for an organizer that publishes no terms goes up marked "not checked".</p>
+        <p>Organizers we check today: <a href="https://fv-demo-hall.github.io/" data-fact="organizer_fernquay">Fernquay Music Hall</a>.</p>
+      </section>
+
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Ask Second Seat</h2>
+        <p>Ask about the listings, or tell the assistant what you want to sell. It asks the organizer's site to check your price, and it can ask Fernquay Music Hall's assistant about an event's terms.</p>
+        <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <p>Second Seat is a made-up resale board for the Open Agentic Web Challenge. The assistant runtime is Cognizant AI Lab's, under the Apache License 2.0 (runtime/LICENSE.txt).</p>
+    </footer>
+  </body>
+</html>
