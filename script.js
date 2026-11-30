@@ -95,7 +95,11 @@ class MarketPage {
       card.id = l.id;
       const badge = document.createElement("span");
       badge.className = `badge ${l.status}`;
-      badge.textContent = l.status === "verified" ? "Price checked with the organizer" : "Organizer publishes no terms: not checked";
+      badge.textContent = {
+        "verified": "Price checked with the organizer just now",
+        "unverified": "Organizer publishes no terms: not checked",
+        "not checked yet": "Asking the organizer…",
+      }[l.status] || `Organizer says: ${l.status}`;
       const h3 = document.createElement("h3");
       h3.textContent = `${l.event_title}`;
       const meta = document.createElement("p");
@@ -140,6 +144,8 @@ class MarketPage {
    */
   start() {
     MarketPage.renderBoard(this.market.publicListings());
+    // Every badge comes from the organizer's check made on this visit.
+    this.market.refreshStatuses().then(MarketPage.renderBoard).catch((error) => console.error(error));
     const form = document.querySelector("#sell-form");
     const organizers = document.querySelector("#sell-organizer");
     for (const name of [...Object.keys(Market.organizers()), "Other organizer"]) {

@@ -48,7 +48,7 @@ export class Terms {
       else if (ids.has(ev.id)) out.push(`${at}.id "${ev.id}" is used twice`);
       ids.add(ev.id);
       if (typeof ev.title !== "string" || !ev.title) out.push(`${at}.title is missing`);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(ev.date || "")) out.push(`${at}.date must be YYYY-MM-DD`);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(ev.date || "") || !Terms.realDate(ev.date)) out.push(`${at}.date must be a real date as YYYY-MM-DD`);
       if (!Number.isInteger(ev.per_buyer_limit) || ev.per_buyer_limit < 1) out.push(`${at}.per_buyer_limit must be a positive integer`);
       const r = ev.resale;
       if (!r || typeof r.allowed !== "boolean") out.push(`${at}.resale.allowed must be true or false`);
@@ -73,6 +73,11 @@ export class Terms {
     return out;
   }
 }
+
+Terms.realDate = (text) => {
+  const d = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === text;
+};
 
 /**
  * Plain tables of a terms document, for pages and read actions.
@@ -170,12 +175,26 @@ export class Matcher {
       const ev = terms.events.find((e) => e.id === listing.event_id);
       return ev ? { event: ev } : { problem: `no event with id "${listing.event_id}" in the organizer's terms`, candidates: [] };
     }
-    const words = Matcher.norm(listing.event_title);
-    let found = terms.events.filter((e) => {
-      const title = Matcher.norm(e.title);
-      return words && (title.includes(words) || words.includes(title));
+    // Word sets, not substrings: "Winter Orchestra" may shorten "Fernquay Winter
+    // Orchestra", but "Fernquay Winter Orchestra Tribute Night" is another event.
+    const words = new Set(Matcher.norm(listing.event_title).split(" ").filter(Boolean));
+    if (words.size === 0) return { problem: "the listing does not name the event", candidates: [] };
+    const scored = terms.events.map((e) => {
+      const title = new Set(Matcher.norm(e.title).split(" "));
+      const missing = [...words].filter((w) => !title.has(w));
+      return { e, title, missing };
     });
+    // Every listing word is in the title, and the listing names at least two words
+    // or the whole title.
+    let found = scored.filter((x) => x.missing.length === 0 && (words.size >= 2 || words.size === x.title.size)).map((x) => x.e);
     if (found.length === 0) {
+      const extra = scored.filter((x) => [...x.title].every((w) => words.has(w)));
+      if (extra.length) {
+        return {
+          problem: `the listing's title has words the organizer's title does not ("${extra[0].missing.join(" ")}"), so it may be another event`,
+          candidates: [...new Set(extra.map((x) => x.e.title))],
+        };
+      }
       return { problem: "the listing's event is not in the organizer's terms", candidates: [] };
     }
     if (listing.date) found = found.filter((e) => e.date === listing.date);
@@ -266,18 +285,21 @@ export class Check {
     const capCents = Money.cents(prices.cap_per_ticket);
     const priceCents = Money.cents(listing.price);
     const readings = Check.readings(listing.price_basis, priceCents, quantity);
+    const paidCents = faceCents + feesCents;
     const numbers = readings.map((r) => ({
       basis: r.basis,
       per_ticket: Money.units(r.perTicket),
       ratio_to_face_value: Math.round((r.perTicket / faceCents) * 100) / 100,
+      ratio_to_price_paid: Math.round((r.perTicket / paidCents) * 100) / 100,
       over_cap_per_ticket: Money.units(Math.max(0, r.perTicket - capCents)),
-      over_cap_total: Money.units(Math.max(0, r.perTicket - capCents) * quantity),
+      over_cap_total: Money.units(Math.max(0, r.totalCents - capCents * quantity)),
       // Totals for all tickets, so no model has to multiply.
-      asked_total: Money.units(r.perTicket * quantity),
-      paid_total: Money.units((faceCents + feesCents) * quantity),
+      asked_total: Money.units(r.totalCents),
+      paid_total: Money.units(paidCents * quantity),
       cap_total: Money.units(capCents * quantity),
     }));
-    const over = readings.map((r) => r.perTicket > capCents);
+    // A total is compared as a total, so splitting it per ticket cannot round away a cent.
+    const over = readings.map((r) => r.totalCents > capCents * quantity);
     const result = {
       ...base,
       tier: { id: tier.id, name: tier.name },
@@ -308,8 +330,8 @@ export class Check {
    * :return: One or two readings of the price per ticket.
    */
   static readings(basis, priceCents, quantity) {
-    const perTicket = { basis: "per_ticket", perTicket: priceCents };
-    const total = { basis: "total", perTicket: Math.round(priceCents / quantity) };
+    const perTicket = { basis: "per_ticket", perTicket: priceCents, totalCents: priceCents * quantity };
+    const total = { basis: "total", perTicket: Math.round(priceCents / quantity), totalCents: priceCents };
     if (basis === "per_ticket") return [perTicket];
     if (basis === "total") return [total];
     return quantity === 1 ? [perTicket] : [perTicket, total];

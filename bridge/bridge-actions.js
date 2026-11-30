@@ -37,14 +37,16 @@ class BridgeActions {
   /**
    * :return: The board as any visitor sees it.
    */
-  static readState() {
+  static async readState() {
     const market = new Market();
+    await market.refreshStatuses();
     return {
       marketplace: "Second Seat",
       note: "Made-up resale board for a demo. Nothing is sold and no payment is taken.",
       publish_rule: "A listing for an organizer that publishes resale terms is published only when that organizer's own code finds the price within its cap. Other listings are marked unverified.",
       organizers_with_terms: Object.keys(Market.organizers()),
       listings: market.publicListings(),
+      statuses: "Each listing's status comes from its organizer's price check, made just now.",
     };
   }
 
@@ -72,8 +74,10 @@ class BridgeActions {
    * :param args: {id}.
    * :return: The listing, or a refusal.
    */
-  static listing(args) {
-    return new Market().listing(args.id);
+  static async listing(args) {
+    const market = new Market();
+    await market.refreshStatuses();
+    return market.listing(args.id);
   }
 }
 
