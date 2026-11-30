@@ -89,6 +89,7 @@ export class Market {
     if (!organizer) {
       const fields0 = { event_title: draft.event_title, tier_name: draft.tier_name, quantity: draft.quantity, price: draft.price, price_basis: draft.price_basis };
       if (draft.date) fields0.date = draft.date;
+      if (draft.month_day) fields0.month_day = draft.month_day;
       const found = await Market.findOrganizer(fields0);
       if (found) {
         return Market.verdict({ ...draft, organizer: found.name }, found.check, `The seller named "${draft.organizer}", but this event is in ${found.name}'s published terms, so ${found.name}'s cap applies. `);
@@ -108,6 +109,7 @@ export class Market {
       price_basis: draft.price_basis,
     };
     if (draft.date) fields.date = draft.date;
+    if (draft.month_day) fields.month_day = draft.month_day;
     const check = await BridgeCall.read(organizer.bridge, "check_resale_price", fields, exact);
     return Market.verdict({ ...draft, organizer: exact }, check, "");
   }
@@ -120,7 +122,7 @@ export class Market {
    */
   static verdict(draft, check, prefix) {
     const say = {
-      within_cap: [true, "verified", `Within ${draft.organizer}'s published cap.`],
+      within_cap: [true, "verified", `Within ${draft.organizer}'s published cap.${check.flags?.length ? " Note: " + check.flags.join("; ") + "." : ""}`],
       over_cap: [false, null, `Refused: ${check.reasons.join("; ")}. ${draft.organizer}'s cap is ${check.cap_per_ticket} ${check.currency} per ticket (${check.cap_rule}).`],
       resale_not_permitted: [false, null, `Refused: ${draft.organizer} does not allow resale for this event. ${check.reasons.join("; ")}`],
       cannot_verify: [false, null, `Not published yet: ${check.reasons.join("; ")}${check.candidates?.length ? `. Choose one of: ${check.candidates.join(", ")}` : ""}.`],
@@ -168,6 +170,7 @@ export class Market {
       price_basis: draft.price_basis,
       seller: "You (this tab only)",
       status: result.status,
+      flags: result.check?.flags || [],
     };
     this.listings.unshift(listing);
     this.version += 1;

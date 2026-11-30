@@ -32,7 +32,13 @@ class MarketPage {
    * :return: A promise of the organizer's check, also shown on the page.
    */
   async checkDraft(draft) {
-    const result = await this.market.check(MarketPage.clean(draft));
+    let result;
+    try {
+      result = await this.market.check(MarketPage.clean(draft));
+    } catch (error) {
+      MarketPage.showResult("refused", "Could not reach the organizer's site, so the price was not checked. Nothing was published.", null);
+      return { ok: false, reason: "Could not reach the organizer's site, so the price was not checked." };
+    }
     this.lastCheck = { draft: MarketPage.clean(draft), ...result };
     MarketPage.showResult(result.publishable ? "ok" : "refused", result.reason, result.check);
     return this.lastCheck;
@@ -43,7 +49,13 @@ class MarketPage {
    * :return: A promise of the published listing, or a refusal.
    */
   async publish(draft) {
-    const result = await this.market.publish(MarketPage.clean(draft));
+    let result;
+    try {
+      result = await this.market.publish(MarketPage.clean(draft));
+    } catch (error) {
+      MarketPage.showResult("refused", "Could not reach the organizer's site, so nothing was published.", null);
+      return { ok: false, reason: "Could not reach the organizer's site, so nothing was published." };
+    }
     if (result.ok) {
       MarketPage.showResult("ok", `Published ${result.listing.id}. ${result.note}`, null);
       MarketPage.renderBoard(this.market.publicListings());
@@ -67,6 +79,7 @@ class MarketPage {
       price_basis: draft.price_basis || "per_ticket",
     };
     if (draft.date) out.date = String(draft.date);
+    if (draft.month_day) out.month_day = String(draft.month_day);
     return out;
   }
 
@@ -127,8 +140,10 @@ class MarketPage {
     out.className = `sell-result ${kind}`;
     const lines = [text];
     for (const r of check?.readings || []) {
-      lines.push(`Asked ${r.per_ticket} ${check.currency} per ticket = ${r.ratio_to_face_value}x face value; ${r.over_cap_total} ${check.currency} over the cap in total.`);
+      const over = r.over_cap_total > 0 ? `${r.over_cap_total.toFixed(2)} ${check.currency} over the cap in total` : "within the cap";
+      lines.push(`Asked ${r.per_ticket.toFixed(2)} ${check.currency} per ticket (${r.ratio_to_price_paid}x what the buyer paid, ${r.ratio_to_face_value}x face value); ${over}.`);
     }
+    for (const flag of check?.flags || []) lines.push(`Note: ${flag}.`);
     if (check?.cap_per_ticket !== undefined && check?.cap_per_ticket !== null) {
       lines.push(`Source: ${check.organizer}'s own terms, read from its site just now.`);
     }

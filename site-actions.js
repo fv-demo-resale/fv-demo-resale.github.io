@@ -29,6 +29,7 @@ class SiteActions {
         organizer: { type: "string", maxLength: 80, description: `The event's organizer, as the visitor names it. Organizers whose terms Second Seat checks: ${Object.keys(Market.organizers()).join(", ")}.` },
         event_title: { type: "string", maxLength: 120, description: "The event title." },
         date: { type: "string", format: "date", description: "The performance date as YYYY-MM-DD. Ask for it when the event has more than one performance." },
+        month_day: { type: "string", minLength: 5, maxLength: 5, description: "The performance day as MM-DD when the visitor gives a day but no year, such as 02-12. Never add a year yourself." },
         tier_name: { type: "string", maxLength: 60, description: "The seat tier, as the organizer names it." },
         quantity: { type: "integer", minimum: 1, maximum: 20, description: "How many tickets." },
         price: { type: "number", minimum: 0.01, maximum: 100000, description: "The asking price per ticket, in USD." },

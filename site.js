@@ -203,7 +203,13 @@ export class AssistantMount {
    */
   static async reviewDetails(action, args) {
     if (action === "publish_listing") {
-      const check = await App.page.market.check(args);
+      let check;
+      try {
+        check = await App.page.market.check(args);
+      } catch (error) {
+        // Fail closed: no dialog without the organizer's answer.
+        return { refusal: "Could not check the price with the organizer's site right now. Nothing was published." };
+      }
       if (!check.publishable) {
         return { refusal: check.reason };
       }
@@ -218,6 +224,7 @@ export class AssistantMount {
       if (c && c.cap_per_ticket !== null && c.cap_per_ticket !== undefined) {
         details["Organizer's cap per ticket"] = `${c.cap_per_ticket.toFixed(2)} USD (${c.cap_rule})`;
       }
+      if (c?.flags?.length) details["Note"] = c.flags.join("; ");
       return details;
     }
     return {};

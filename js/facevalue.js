@@ -64,7 +64,7 @@ export class Terms {
         else if (tierIds.has(t.id)) out.push(`${tt}.id "${t.id}" is used twice`);
         tierIds.add(t.id);
         if (typeof t.name !== "string" || !t.name) out.push(`${tt}.name is missing`);
-        if (!Money.isAmount(t.face_value)) out.push(`${tt}.face_value must be an amount with at most 2 decimals`);
+        if (!Money.isAmount(t.face_value) || t.face_value <= 0) out.push(`${tt}.face_value must be an amount above 0 with at most 2 decimals`);
         for (const [k, v] of Object.entries(t.fees || {})) {
           if (!Money.isAmount(v)) out.push(`${tt}.fees.${k} must be an amount with at most 2 decimals`);
         }
@@ -226,7 +226,12 @@ export class Matcher {
     if (!want) return { problem: "the listing does not say which seat tier", candidates: event.tiers.map((x) => x.name) };
     const exact = event.tiers.filter((x) => Matcher.norm(x.name) === want || (x.aliases || []).some((a) => Matcher.norm(a) === want));
     if (exact.length === 1) return { tier: exact[0] };
-    const partial = event.tiers.filter((x) => Matcher.norm(x.name).includes(want) || want.includes(Matcher.norm(x.name)));
+    // Whole words only, aliases included: "Balcony" fits "Balcony Front" and "Balcony Rear".
+    const wantWords = want.split(" ");
+    const partial = event.tiers.filter((x) => [x.name, ...(x.aliases || [])].some((n) => {
+      const nameWords = Matcher.norm(n).split(" ");
+      return wantWords.every((w) => nameWords.includes(w)) || nameWords.every((w) => wantWords.includes(w));
+    }));
     if (partial.length === 1) return { tier: partial[0] };
     if (partial.length === 0) {
       return { problem: `no seat tier called "${listing.tier_name}" for this event`, candidates: event.tiers.map((x) => x.name) };
