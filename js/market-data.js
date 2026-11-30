@@ -71,7 +71,12 @@ export class Market {
    */
   static async findOrganizer(fields) {
     for (const [name, o] of Object.entries(Market.organizers())) {
-      const check = await BridgeCall.read(o.bridge, "check_resale_price", fields, name);
+      let check;
+      try {
+        check = await BridgeCall.read(o.bridge, "check_resale_price", fields, name);
+      } catch (error) {
+        continue;
+      }
       const unknown = check.verdict === "cannot_verify" && /not in the organizer's terms|does not name the event/.test(check.reasons.join(" "));
       if (!unknown) return { name, check };
     }
@@ -85,16 +90,35 @@ export class Market {
    * :param title: The listing's event title.
    * :return: A promise of {name, titles} for the first organizer with a near match, or null.
    */
+  static close(a, b) {
+    // Same word, the same first four letters, or one or two letters off ("Comdy", "Comedy").
+    if (a === b || (a.length >= 4 && b.length >= 4 && a.slice(0, 4) === b.slice(0, 4))) return true;
+    if (Math.min(a.length, b.length) < 5 || Math.abs(a.length - b.length) > 2) return false;
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) {
+      for (let j = 1; j <= b.length; j++) {
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+    }
+    return d[a.length][b.length] <= 2;
+  }
+
   static async nearMatch(title) {
-    const words = String(title || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+    const words = String(title || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
     for (const [name, o] of Object.entries(Market.organizers())) {
-      const state = await BridgeCall.read(o.bridge, "get_resale_terms", {}, name);
+      let state;
+      try {
+        state = await BridgeCall.read(o.bridge, "get_resale_terms", {}, name);
+      } catch (error) {
+        continue;
+      }
       const titles = [...new Set((state.events || []).map((e) => e.title))]
         // Two or more shared words (by their first four letters): "Fernquay Winter Orch" is
         // near "Fernquay Winter Orchestra"; "Quay Poetry Evening" is not near "Quayside Jazz".
         .filter((t) => {
-          const tw = t.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
-          return words.filter((x) => tw.some((w) => w.slice(0, 4) === x.slice(0, 4))).length >= 2;
+          const tw = t.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+          return words.filter((x) => tw.some((w) => Market.close(w, x))).length >= 2;
         });
       if (titles.length) return { name, titles };
     }

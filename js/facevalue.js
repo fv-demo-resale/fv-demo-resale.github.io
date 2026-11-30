@@ -41,6 +41,7 @@ export class Terms {
     if (doc.format !== TERMS_FORMAT) out.push(`format must be "${TERMS_FORMAT}"`);
     if (!doc.publisher || typeof doc.publisher.name !== "string") out.push("publisher.name is missing");
     if (typeof doc.currency !== "string" || !/^[A-Z]{3}$/.test(doc.currency)) out.push("currency must be a 3-letter code");
+    if (doc.updated !== undefined && !Terms.realDate(doc.updated)) out.push("updated must be a real date as YYYY-MM-DD");
     if (!Array.isArray(doc.events) || doc.events.length === 0) out.push("events must be a non-empty list");
     const ids = new Set();
     for (const [i, ev] of (doc.events || []).entries()) {
@@ -54,7 +55,7 @@ export class Terms {
       const r = ev.resale;
       if (!r || typeof r.allowed !== "boolean") out.push(`${at}.resale.allowed must be true or false`);
       else if (r.allowed) {
-        if (typeof r.cap_percent !== "number" || r.cap_percent < 0 || r.cap_percent > 1000) out.push(`${at}.resale.cap_percent must be a number from 0 to 1000`);
+        if (typeof r.cap_percent !== "number" || r.cap_percent < 0 || r.cap_percent > 1000 || !Money.isAmount(r.cap_percent)) out.push(`${at}.resale.cap_percent must be a number from 0 to 1000 with at most 2 decimals`);
         if (typeof r.cap_includes_fees !== "boolean") out.push(`${at}.resale.cap_includes_fees must be true or false`);
       }
       if (!Array.isArray(ev.tiers) || ev.tiers.length === 0) out.push(`${at}.tiers must be a non-empty list`);
@@ -97,7 +98,9 @@ export class PriceTable {
     let cap = null;
     if (event.resale.allowed) {
       const base = event.resale.cap_includes_fees ? paidCents : faceCents;
-      cap = Money.units(Math.floor(base * (100 + event.resale.cap_percent) / 100));
+      // Basis points keep the arithmetic in integers: 12.5% is 1250.
+      const bp = Math.round(event.resale.cap_percent * 100);
+      cap = Money.units(Math.floor(base * (10000 + bp) / 10000));
     }
     return { face_value: Money.units(faceCents), fees: Money.units(feesCents), paid: Money.units(paidCents), cap_per_ticket: cap };
   }
@@ -178,7 +181,13 @@ export class Matcher {
     }
     // Word sets, not substrings: "Winter Orchestra" may shorten "Fernquay Winter
     // Orchestra", but "Fernquay Winter Orchestra Tribute Night" is another event.
-    const words = new Set(Matcher.norm(listing.event_title).split(" ").filter(Boolean));
+    // Posts often put the organizer's name in front, such as "Pier Nine Comedy - Dockside
+    // Comedy Night": those words belong to the organizer, not the event.
+    const own = Matcher.norm(terms.publisher.name);
+    let text = Matcher.norm(listing.event_title);
+    if (own && text.startsWith(own + " ")) text = text.slice(own.length + 1);
+    if (own && text.endsWith(" " + own)) text = text.slice(0, -own.length - 1);
+    const words = new Set(text.split(" ").filter(Boolean));
     if (words.size === 0) return { problem: "the listing does not name the event", candidates: [] };
     const scored = terms.events.map((e) => {
       const title = new Set(Matcher.norm(e.title).split(" "));

@@ -15,6 +15,7 @@ class SiteActions {
     actions.register(SiteActions.readStateAction());
     actions.register(SiteActions.checkAction());
     actions.register(SiteActions.publishAction());
+    actions.register(SiteActions.listingAction());
   }
 
   /**
@@ -98,6 +99,24 @@ class SiteActions {
    */
   static publish(args) {
     return App.page.publish(args);
+  }
+
+  /**
+   * :return: The read of one listing, the same as the bridge shares, also on the page.
+   */
+  static listingAction() {
+    return {
+      name: "get_listing",
+      description: "Read one listing on this board by its id, such as ss-101, with its current status. Changes nothing.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["id"],
+        properties: { id: { type: "string", maxLength: 20, description: "The listing id, such as ss-101." } },
+      },
+      execute: (args) => App.page.market.listing(args.id),
+    };
   }
 }
 
