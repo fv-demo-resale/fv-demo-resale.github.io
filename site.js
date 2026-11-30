@@ -25,7 +25,7 @@ export class AssistantMount {
   static DIALOGS = {
     "publish_listing": {
       title: "Publish this listing?",
-      sentence: "The organizer's site checked this price just now. Publishing puts the listing on the board in this tab; nothing is sold or paid.",
+      sentence: "Below is what the organizer's check said, or that the organizer publishes no terms. Publishing puts the listing on the board in this tab; nothing is sold or paid.",
       confirm: "Publish the listing",
       decline: "Don't publish",
     },

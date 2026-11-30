@@ -9,12 +9,12 @@ import { Places } from "./places.js";
  * number only: the board never shows a name or contact.
  */
 export const SEED_LISTINGS = Object.freeze([
-  { id: "ss-101", organizer: "Fernquay Music Hall", event_title: "Fernquay Winter Orchestra", date: "2027-02-12", tier_name: "Stalls A", quantity: 2, price: 75, price_basis: "per_ticket", seller: "Seller #31", status: "not checked yet" },
-  { id: "ss-102", organizer: "Fernquay Music Hall", event_title: "Fernquay Winter Orchestra", date: "2027-02-12", tier_name: "Stalls B", quantity: 1, price: 58, price_basis: "per_ticket", seller: "Seller #8", status: "not checked yet" },
-  { id: "ss-103", organizer: "Fernquay Music Hall", event_title: "Quayside Jazz Weekend", date: "2027-03-06", tier_name: "Standing", quantity: 1, price: 46, price_basis: "per_ticket", seller: "Seller #54", status: "not checked yet" },
-  { id: "ss-104", organizer: "Fernquay Music Hall", event_title: "Fernquay Winter Orchestra", date: "2027-02-13", tier_name: "Balcony Rear", quantity: 2, price: 29, price_basis: "per_ticket", seller: "Seller #12", status: "not checked yet" },
-  { id: "ss-105", organizer: "Pier Nine Comedy", event_title: "Dockside Comedy Night", date: "2027-02-20", tier_name: "General", quantity: 2, price: 30, price_basis: "per_ticket", seller: "Seller #77", status: "not checked yet" },
-  { id: "ss-106", organizer: "Lighthouse Readings", event_title: "Quay Poetry Evening", date: "2027-02-27", tier_name: "Seat", quantity: 1, price: 15, price_basis: "per_ticket", seller: "Seller #40", status: "not checked yet" },
+  { id: "ss-101", organizer: "Fernquay Music Hall", event_title: "Fernquay Winter Orchestra", date: "2027-02-12", tier_name: "Stalls A", quantity: 2, price: 75, price_basis: "per_ticket", currency: "GBP", seller: "Seller #31", status: "not checked yet" },
+  { id: "ss-102", organizer: "Fernquay Music Hall", event_title: "Fernquay Winter Orchestra", date: "2027-02-12", tier_name: "Stalls B", quantity: 1, price: 58, price_basis: "per_ticket", currency: "GBP", seller: "Seller #8", status: "not checked yet" },
+  { id: "ss-103", organizer: "Fernquay Music Hall", event_title: "Quayside Jazz Weekend", date: "2027-03-06", tier_name: "Standing", quantity: 1, price: 46, price_basis: "per_ticket", currency: "GBP", seller: "Seller #54", status: "not checked yet" },
+  { id: "ss-104", organizer: "Fernquay Music Hall", event_title: "Fernquay Winter Orchestra", date: "2027-02-13", tier_name: "Balcony Rear", quantity: 2, price: 29, price_basis: "per_ticket", currency: "GBP", seller: "Seller #12", status: "not checked yet" },
+  { id: "ss-105", organizer: "Pier Nine Comedy", event_title: "Dockside Comedy Night", date: "2027-02-20", tier_name: "General", quantity: 2, price: 30, price_basis: "per_ticket", currency: "GBP", seller: "Seller #77", status: "not checked yet" },
+  { id: "ss-106", organizer: "Lighthouse Readings", event_title: "Quay Poetry Evening", date: "2027-02-27", tier_name: "Seat", quantity: 1, price: 15, price_basis: "per_ticket", currency: "GBP", seller: "Seller #40", status: "not checked yet" },
 ]);
 
 /**
@@ -75,9 +75,10 @@ export class Market {
       try {
         check = await BridgeCall.read(o.bridge, "check_resale_price", fields, name);
       } catch (error) {
-        continue;
+        // Fail closed: an organizer we could not ask might own this event.
+        return { name, unreachable: true };
       }
-      const unknown = check.verdict === "cannot_verify" && /not in the organizer's terms|does not name the event/.test(check.reasons.join(" "));
+      const unknown = check.verdict === "cannot_verify" && ["event_not_found", "event_not_named"].includes(check.reason_code);
       if (!unknown) return { name, check };
     }
     return null;
@@ -111,7 +112,7 @@ export class Market {
       try {
         state = await BridgeCall.read(o.bridge, "get_resale_terms", {}, name);
       } catch (error) {
-        continue;
+        return { name, titles: ["(its site could not be reached)"] };
       }
       const titles = [...new Set((state.events || []).map((e) => e.title))]
         // Two or more shared words (by their first four letters): "Fernquay Winter Orch" is
@@ -142,6 +143,9 @@ export class Market {
       if (draft.date) fields0.date = draft.date;
       if (draft.month_day) fields0.month_day = draft.month_day;
       const found = await Market.findOrganizer(fields0);
+      if (found?.unreachable) {
+        return { publishable: false, status: null, reason: `Not published yet: ${found.name}'s site could not be reached to check whether this is its event. Try again later.`, check: null, organizer: null };
+      }
       if (found) {
         return Market.verdict({ ...draft, organizer: found.name }, found.check, `The seller named "${draft.organizer}", but this event is in ${found.name}'s published terms, so ${found.name}'s cap applies. `);
       }
@@ -158,7 +162,7 @@ export class Market {
       return {
         publishable: true,
         status: "unverified",
-        reason: `${draft.organizer} publishes no resale terms that Second Seat can read, so the price is not checked. The listing is marked unverified.`,
+        reason: `${draft.organizer} publishes no resale terms that Second Seat can read, so the price is not checked. The listing is marked unverified (organizer publishes no terms).`,
         check: null,
       };
     }

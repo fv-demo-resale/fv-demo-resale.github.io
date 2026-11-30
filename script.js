@@ -110,7 +110,7 @@ class MarketPage {
       badge.className = `badge ${l.status}`;
       badge.textContent = {
         "verified": "Within the organizer's cap for the stated tier and date",
-        "unverified": "Organizer publishes no terms: not checked",
+        "unverified": "Unverified: organizer publishes no terms",
         "not checked yet": "Asking the organizer…",
       }[l.status] || `Organizer says: ${l.status}`;
       const h3 = document.createElement("h3");
