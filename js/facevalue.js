@@ -270,6 +270,10 @@ export class Check {
       ratio_to_face_value: Math.round((r.perTicket / faceCents) * 100) / 100,
       over_cap_per_ticket: Money.units(Math.max(0, r.perTicket - capCents)),
       over_cap_total: Money.units(Math.max(0, r.perTicket - capCents) * quantity),
+      // Totals for all tickets, so no model has to multiply.
+      asked_total: Money.units(r.perTicket * quantity),
+      paid_total: Money.units((faceCents + feesCents) * quantity),
+      cap_total: Money.units(capCents * quantity),
     }));
     const over = readings.map((r) => r.perTicket > capCents);
     const result = {
