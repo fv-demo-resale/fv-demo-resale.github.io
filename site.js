@@ -215,7 +215,7 @@ export class AssistantMount {
       }
       const c = check.check;
       const details = {
-        "Event": `${args.event_title}${args.date ? ", " + args.date : ""}`,
+        "Event": `${c?.event?.title || args.event_title}, ${c?.event?.date || args.date || args.month_day || "date not given"}`,
         "Seat tier": args.tier_name,
         "Tickets": args.quantity,
         "Price per ticket": `${Number(args.price).toFixed(2)} USD`,

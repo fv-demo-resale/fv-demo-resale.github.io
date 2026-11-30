@@ -22,6 +22,7 @@ export class ListingSchema {
         tier_name: { type: "string", maxLength: 60, description: "The seat tier as the listing writes it, when the id is not known." },
         quantity: { type: "integer", minimum: 1, maximum: 50, description: "How many tickets the listing sells." },
         price: { type: "number", minimum: 0.01, maximum: 100000, description: "The asked price, as the listing gives it." },
+        currency: { type: "string", minLength: 3, maxLength: 3, description: "The currency code the listing uses, such as USD, if it says." },
         price_basis: { type: "string", enum: ["per_ticket", "total", "unknown"], description: "Whether the price is per ticket, for all tickets, or the listing does not say." },
       },
     };

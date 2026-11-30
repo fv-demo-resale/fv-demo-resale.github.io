@@ -76,7 +76,8 @@ class BridgeActions {
    */
   static async listing(args) {
     const market = new Market();
-    await market.refreshStatuses();
+    // Ask the organizer about this one listing only.
+    await market.refreshStatuses(args.id);
     return market.listing(args.id);
   }
 }

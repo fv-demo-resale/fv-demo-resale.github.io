@@ -199,7 +199,12 @@ export class Matcher {
     }
     if (listing.date) found = found.filter((e) => e.date === listing.date);
     // A day with no year, as posts often write it, such as "Fri 12 Feb" -> "02-12".
-    if (listing.month_day) found = found.filter((e) => e.date.slice(5) === listing.month_day);
+    if (listing.month_day) {
+      if (!/^\d{2}-\d{2}$/.test(listing.month_day) || !Terms.realDate(`2028-${listing.month_day}`)) {
+        return { problem: `"${listing.month_day}" is not a day as MM-DD`, candidates: [] };
+      }
+      found = found.filter((e) => e.date.slice(5) === listing.month_day);
+    }
     if (found.length === 1) return { event: found[0] };
     if (found.length === 0) {
       return { problem: `the organizer lists no performance of this event on ${listing.date || listing.month_day}`, candidates: [] };
@@ -228,9 +233,14 @@ export class Matcher {
     if (exact.length === 1) return { tier: exact[0] };
     // Whole words only, aliases included: "Balcony" fits "Balcony Front" and "Balcony Rear".
     const wantWords = want.split(" ");
+    // A lone letter or number, such as "A", could be a block or a row: no partial match.
+    if (!wantWords.some((w) => w.length >= 3)) {
+      return { problem: `"${listing.tier_name}" is too short to tell which seat tier it is`, candidates: event.tiers.map((x) => x.name) };
+    }
     const partial = event.tiers.filter((x) => [x.name, ...(x.aliases || [])].some((n) => {
       const nameWords = Matcher.norm(n).split(" ");
-      return wantWords.every((w) => nameWords.includes(w)) || nameWords.every((w) => wantWords.includes(w));
+      // Only a shortening of the tier's name: "VIP Standing" or "GA Pit" may be another product.
+      return wantWords.every((w) => nameWords.includes(w));
     }));
     if (partial.length === 1) return { tier: partial[0] };
     if (partial.length === 0) {
@@ -263,6 +273,9 @@ export class Check {
     }
     base.organizer = terms.publisher.name;
     base.currency = terms.currency;
+    if (listing.currency && listing.currency.toUpperCase() !== terms.currency) {
+      return { ...base, reasons: [`the listing is priced in ${listing.currency.toUpperCase()}, but the organizer's terms are in ${terms.currency}`] };
+    }
     const quantity = listing.quantity;
     if (!Number.isInteger(quantity) || quantity < 1) {
       return { ...base, reasons: ["the listing does not say how many tickets"] };
@@ -274,6 +287,9 @@ export class Check {
     if (!ev.event) return { ...base, reasons: [ev.problem], candidates: ev.candidates };
     const event = ev.event;
     base.event = { id: event.id, title: event.title, date: event.date };
+    if (listing.month_day && !listing.date && !listing.event_id) {
+      base.flags.push(`the listing gave no year; ${event.date} is the only performance on that day in the organizer's terms`);
+    }
     if (quantity > event.per_buyer_limit) {
       base.flags.push(`${quantity} tickets is more than the ${event.per_buyer_limit} one buyer could buy for this event`);
     }

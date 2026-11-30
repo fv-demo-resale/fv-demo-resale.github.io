@@ -53,12 +53,6 @@ export class Market {
   }
 
   /**
-   * Ask the organizer's own code whether a draft listing's price is within its terms.
-   *
-   * :param draft: organizer, event_title, date, tier_name, quantity, price, price_basis.
-   * :return: A promise of {publishable, status, reason, check}.
-   */
-  /**
    * :param label: An organizer name as a seller or an agent writes it.
    * :return: The known organizer's exact name, matched without case or spacing, or null.
    */
@@ -83,7 +77,34 @@ export class Market {
     return null;
   }
 
+  /**
+   * Look for a known organizer's event whose title shares a distinctive word with the
+   * listing, so a misspelled title cannot pass as another organizer's event.
+   *
+   * :param title: The listing's event title.
+   * :return: A promise of {name, titles} for the first organizer with a near match, or null.
+   */
+  static async nearMatch(title) {
+    const words = String(title || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+    for (const [name, o] of Object.entries(Market.organizers())) {
+      const state = await BridgeCall.read(o.bridge, "get_hall_state", {}, name);
+      const titles = [...new Set((state.events || []).map((e) => e.title))]
+        .filter((t) => t.toLowerCase().split(/[^a-z0-9]+/).some((w) => w.length >= 4 && words.some((x) => x.startsWith(w.slice(0, 4)) || w.startsWith(x.slice(0, 4)))));
+      if (titles.length) return { name, titles };
+    }
+    return null;
+  }
+
+  /**
+   * Check a draft with its organizer's own code: the organizer the seller named, or the
+   * one whose terms know the event.
+   *
+   * :param draft: The listing fields.
+   * :return: A promise of {publishable, status, reason, check, organizer}.
+   */
   async check(draft) {
+    // Second Seat prices are per ticket unless the draft says otherwise.
+    draft = { ...draft, price_basis: draft.price_basis || "per_ticket" };
     const exact = Market.knownName(draft.organizer);
     const organizer = exact ? Market.organizers()[exact] : null;
     if (!organizer) {
@@ -93,6 +114,16 @@ export class Market {
       const found = await Market.findOrganizer(fields0);
       if (found) {
         return Market.verdict({ ...draft, organizer: found.name }, found.check, `The seller named "${draft.organizer}", but this event is in ${found.name}'s published terms, so ${found.name}'s cap applies. `);
+      }
+      const near = await Market.nearMatch(draft.event_title);
+      if (near) {
+        return {
+          publishable: false,
+          status: null,
+          reason: `Not published yet: "${draft.event_title}" looks like ${near.name}'s event (${near.titles.join(", ")}). Choose ${near.name} and write the event as it does, so its cap can be checked.`,
+          check: null,
+          organizer: near.name,
+        };
       }
       return {
         publishable: true,
@@ -136,8 +167,8 @@ export class Market {
    *
    * :return: A promise of the listings with fresh statuses.
    */
-  async refreshStatuses() {
-    for (const l of this.listings) {
+  async refreshStatuses(onlyId = null) {
+    for (const l of this.listings.filter((x) => !onlyId || x.id === onlyId)) {
       try {
         const r = await this.check(l);
         l.status = r.status || (r.check?.verdict === "over_cap" ? "over cap" : r.check?.verdict === "resale_not_permitted" ? "resale not allowed" : "cannot verify");
