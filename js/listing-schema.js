@@ -17,6 +17,7 @@ export class ListingSchema {
         event_id: { type: "string", maxLength: 80, description: "The event id from the organizer's terms, if known." },
         event_title: { type: "string", maxLength: 120, description: "The event title as the listing writes it, when the id is not known." },
         date: { type: "string", format: "date", description: "The performance date as YYYY-MM-DD, if the listing gives one." },
+        month_day: { type: "string", minLength: 5, maxLength: 5, description: "The performance day as MM-DD when the listing gives a day but no year, such as 02-12 for 12 Feb. Never add a year yourself." },
         tier_id: { type: "string", maxLength: 40, description: "The seat tier id from the organizer's terms, if known." },
         tier_name: { type: "string", maxLength: 60, description: "The seat tier as the listing writes it, when the id is not known." },
         quantity: { type: "integer", minimum: 1, maximum: 50, description: "How many tickets the listing sells." },

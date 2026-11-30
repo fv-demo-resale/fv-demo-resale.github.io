@@ -179,9 +179,11 @@ export class Matcher {
       return { problem: "the listing's event is not in the organizer's terms", candidates: [] };
     }
     if (listing.date) found = found.filter((e) => e.date === listing.date);
+    // A day with no year, as posts often write it, such as "Fri 12 Feb" -> "02-12".
+    if (listing.month_day) found = found.filter((e) => e.date.slice(5) === listing.month_day);
     if (found.length === 1) return { event: found[0] };
     if (found.length === 0) {
-      return { problem: `the organizer lists no performance of this event on ${listing.date}`, candidates: [] };
+      return { problem: `the organizer lists no performance of this event on ${listing.date || listing.month_day}`, candidates: [] };
     }
     return {
       problem: "the event has more than one performance: the listing must give the date",
