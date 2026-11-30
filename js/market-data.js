@@ -174,7 +174,8 @@ export class Market {
    * :return: A promise of the listings with fresh statuses.
    */
   async refreshStatuses(onlyId = null) {
-    for (const l of this.listings.filter((x) => !onlyId || x.id === onlyId)) {
+    // All listings at once: each check opens its own hidden frame on its organizer's site.
+    await Promise.all(this.listings.filter((x) => !onlyId || x.id === onlyId).map(async (l) => {
       try {
         const r = await this.check(l);
         l.status = r.status || (r.check?.verdict === "over_cap" ? "over cap" : r.check?.verdict === "resale_not_permitted" ? "resale not allowed" : "cannot verify");
@@ -182,7 +183,7 @@ export class Market {
       } catch (error) {
         l.status = "not checked: organizer unreachable";
       }
-    }
+    }));
     return this.publicListings();
   }
 
@@ -205,6 +206,7 @@ export class Market {
       quantity: draft.quantity,
       price: draft.price,
       price_basis: draft.price_basis,
+      currency: result.check?.currency || "GBP",
       seller: "You (this tab only)",
       status: result.status,
       flags: result.check?.flags || [],

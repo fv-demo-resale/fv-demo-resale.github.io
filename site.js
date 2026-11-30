@@ -218,11 +218,11 @@ export class AssistantMount {
         "Event": `${c?.event?.title || args.event_title}, ${c?.event?.date || args.date || args.month_day || "date not given"}`,
         "Seat tier": args.tier_name,
         "Tickets": args.quantity,
-        "Price per ticket": `${Number(args.price).toFixed(2)} USD`,
+        "Price per ticket": `${Number(args.price).toFixed(2)} ${c?.currency || "GBP"}`,
         "Organizer's check": check.reason,
       };
       if (c && c.cap_per_ticket !== null && c.cap_per_ticket !== undefined) {
-        details["Organizer's cap per ticket"] = `${c.cap_per_ticket.toFixed(2)} USD (${c.cap_rule})`;
+        details["Organizer's cap per ticket"] = `${c.cap_per_ticket.toFixed(2)} ${c.currency} (${c.cap_rule})`;
       }
       if (c?.flags?.length) details["Note"] = c.flags.join("; ");
       return details;

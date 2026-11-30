@@ -24,6 +24,7 @@
 
       <section aria-labelledby="board-heading">
         <h2 id="board-heading">Listings</h2>
+        <p class="small">When you open this page, its code asks each listing's organizer site (fv-demo-hall.github.io, fv-demo-pier.github.io) to check the price, sending only the listing's event, date, seat tier, number of tickets and price. A badge checks the price for the tier and date the seller states; it cannot check that the seats are really in that tier.</p>
         <div id="board" class="board"><noscript>Please enable JavaScript to see the listings.</noscript></div>
       </section>
 
@@ -35,7 +36,7 @@
           <label>Date <input name="date" type="date" value="2027-02-12"></label>
           <label>Seat tier <input name="tier_name" value="Stalls A" maxlength="60" required></label>
           <label>Tickets <input name="quantity" type="number" min="1" max="20" value="2" required></label>
-          <label>Price per ticket (USD) <input name="price" type="number" min="0.01" step="0.01" value="160" required></label>
+          <label>Price per ticket (GBP) <input name="price" type="number" min="0.01" step="0.01" value="160" required></label>
           <input type="hidden" name="price_basis" value="per_ticket">
           <div class="buttons">
             <button type="button" id="sell-check" class="secondary">Check the price</button>

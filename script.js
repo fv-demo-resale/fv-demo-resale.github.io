@@ -109,7 +109,7 @@ class MarketPage {
       const badge = document.createElement("span");
       badge.className = `badge ${l.status}`;
       badge.textContent = {
-        "verified": "Price checked with the organizer just now",
+        "verified": "Within the organizer's cap for the stated tier and date",
         "unverified": "Organizer publishes no terms: not checked",
         "not checked yet": "Asking the organizer…",
       }[l.status] || `Organizer says: ${l.status}`;
@@ -120,7 +120,7 @@ class MarketPage {
       meta.textContent = `${l.date || "date not given"} · ${l.tier_name} · ${l.quantity} ticket${l.quantity > 1 ? "s" : ""} · by ${l.organizer}`;
       const price = document.createElement("p");
       price.className = "price";
-      price.textContent = `${l.price.toFixed(2)} USD ${l.price_basis === "total" ? "for all" : "each"}`;
+      price.textContent = `${l.price.toFixed(2)} ${l.currency || "GBP"} ${l.price_basis === "total" ? "for all" : "each"}`;
       const foot = document.createElement("p");
       foot.className = "seller";
       foot.textContent = `${l.id} · ${l.seller}`;
@@ -141,7 +141,7 @@ class MarketPage {
     const lines = [text];
     for (const r of check?.readings || []) {
       const over = r.over_cap_total > 0 ? `${r.over_cap_total.toFixed(2)} ${check.currency} over the cap in total` : "within the cap";
-      lines.push(`Asked ${r.per_ticket.toFixed(2)} ${check.currency} per ticket (${r.ratio_to_price_paid}x what the buyer paid, ${r.ratio_to_face_value}x face value); ${over}.`);
+      lines.push(`Asked ${r.per_ticket.toFixed(2)} ${check.currency} per ticket (${r.ratio_to_price_paid}x the listed price with fees, ${r.ratio_to_face_value}x face value); ${over}.`);
     }
     for (const flag of check?.flags || []) lines.push(`Note: ${flag}.`);
     if (check?.cap_per_ticket !== undefined && check?.cap_per_ticket !== null) {

@@ -18,6 +18,7 @@ export const VERDICT = Object.freeze({
 
 /** What a price check can never show, returned with every verdict. */
 export const CANNOT_PROVE = Object.freeze([
+  "that the seats are in the tier and on the date the seller states",
   "that the seller holds these tickets or can transfer them",
   "that the listing is still live or the price is final",
   "whether the seller resells as a business, which some laws treat differently",

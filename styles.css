@@ -157,3 +157,5 @@ button.secondary { background: #fff; color: var(--primary); border: 1px solid va
 .sell-result p { margin: 4px 0; }
 .sell-result.ok { border-color: var(--ok); }
 .sell-result.refused { border-color: var(--bad); }
+
+.small { color: var(--muted); font-size: 13px; }

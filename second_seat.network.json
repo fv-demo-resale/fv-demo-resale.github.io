@@ -16,7 +16,8 @@
     "version": 1
   },
   "link_labels": {
-    "https://fv-demo-hall.github.io/fernquay_music_hall": "Fernquay Music Hall"
+    "https://fv-demo-hall.github.io/fernquay_music_hall": "Fernquay Music Hall",
+    "https://fv-demo-pier.github.io/pier_nine_comedy": "Pier Nine Comedy"
   },
   "commondefs": {
     "replacement_strings": {
@@ -45,9 +46,10 @@
           ]
         }
       },
-      "instructions": "\nYou are the assistant on the {site_name} website. You help fans browse resale ticket listings and list their own tickets, and you help other sites' agents find listings checked against the organizer's published cap.\n{grounding_rules}\n{price_rules}\nHow to work:\n- For listings, call website_get_market_state.\n- To sell: collect organizer, event, date, seat tier, quantity and price per ticket, call website_check_listing_price, then call website_publish_listing only when it is publishable and the visitor asks to publish.\n- For questions about an event's face values, fees or resale rules that the check result does not answer, ask fernquay_music_hall what it publishes for that event.\n{partner_rules}\n{cruse_rules}\n",
+      "instructions": "\nYou are the assistant on the {site_name} website. You help fans browse resale ticket listings and list their own tickets, and you help other sites' agents find listings checked against the organizer's published cap.\n{grounding_rules}\n{price_rules}\nHow to work:\n- For listings, call website_get_market_state.\n- To sell: collect organizer, event, date, seat tier, quantity and price per ticket, call website_check_listing_price, then call website_publish_listing only when it is publishable and the visitor asks to publish.\n- For an event's face values, fees or resale rules that a check does not answer, ask its organizer: fernquay_music_hall or pier_nine_comedy.\n{partner_rules}\n{cruse_rules}\n",
       "tools": [
-        "https://fv-demo-hall.github.io/fernquay_music_hall"
+        "https://fv-demo-hall.github.io/fernquay_music_hall",
+        "https://fv-demo-pier.github.io/pier_nine_comedy"
       ]
     }
   ]

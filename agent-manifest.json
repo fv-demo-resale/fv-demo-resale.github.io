@@ -25,7 +25,8 @@
     "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [
-    "https://fv-demo-hall.github.io"
+    "https://fv-demo-hall.github.io",
+    "https://fv-demo-pier.github.io"
   ],
   "peer_policy": {
     "mode": "closed",

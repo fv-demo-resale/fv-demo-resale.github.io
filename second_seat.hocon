@@ -22,7 +22,8 @@
     },
 
     "link_labels": {
-        "https://fv-demo-hall.github.io/fernquay_music_hall": "Fernquay Music Hall"
+        "https://fv-demo-hall.github.io/fernquay_music_hall": "Fernquay Music Hall",
+        "https://fv-demo-pier.github.io/pier_nine_comedy": "Pier Nine Comedy"
     },
 
     "commondefs": {
@@ -92,12 +93,13 @@ You are the assistant on the {site_name} website. You help fans browse resale ti
 How to work:
 - For listings, call website_get_market_state.
 - To sell: collect organizer, event, date, seat tier, quantity and price per ticket, call website_check_listing_price, then call website_publish_listing only when it is publishable and the visitor asks to publish.
-- For questions about an event's face values, fees or resale rules that the check result does not answer, ask fernquay_music_hall what it publishes for that event.
+- For an event's face values, fees or resale rules that a check does not answer, ask its organizer: fernquay_music_hall or pier_nine_comedy.
 {partner_rules}
 {cruse_rules}
 """,
             "tools": [
-                "https://fv-demo-hall.github.io/fernquay_music_hall"
+                "https://fv-demo-hall.github.io/fernquay_music_hall",
+                "https://fv-demo-pier.github.io/pier_nine_comedy"
             ]
         }
     ]
