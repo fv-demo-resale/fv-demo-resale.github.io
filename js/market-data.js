@@ -13,7 +13,8 @@ export const SEED_LISTINGS = Object.freeze([
   { id: "ss-102", organizer: "Fernquay Music Hall", event_title: "Fernquay Winter Orchestra", date: "2027-02-12", tier_name: "Stalls B", quantity: 1, price: 58, price_basis: "per_ticket", seller: "Seller #8", status: "not checked yet" },
   { id: "ss-103", organizer: "Fernquay Music Hall", event_title: "Quayside Jazz Weekend", date: "2027-03-06", tier_name: "Standing", quantity: 1, price: 46, price_basis: "per_ticket", seller: "Seller #54", status: "not checked yet" },
   { id: "ss-104", organizer: "Fernquay Music Hall", event_title: "Fernquay Winter Orchestra", date: "2027-02-13", tier_name: "Balcony Rear", quantity: 2, price: 29, price_basis: "per_ticket", seller: "Seller #12", status: "not checked yet" },
-  { id: "ss-105", organizer: "Pier Nine Comedy", event_title: "Dockside Comedy Night", date: "2027-02-20", tier_name: "General", quantity: 2, price: 35, price_basis: "per_ticket", seller: "Seller #77", status: "not checked yet" },
+  { id: "ss-105", organizer: "Pier Nine Comedy", event_title: "Dockside Comedy Night", date: "2027-02-20", tier_name: "General", quantity: 2, price: 30, price_basis: "per_ticket", seller: "Seller #77", status: "not checked yet" },
+  { id: "ss-106", organizer: "Lighthouse Readings", event_title: "Quay Poetry Evening", date: "2027-02-27", tier_name: "Seat", quantity: 1, price: 15, price_basis: "per_ticket", seller: "Seller #40", status: "not checked yet" },
 ]);
 
 /**
@@ -25,7 +26,7 @@ export class Market {
    */
   constructor(listings = SEED_LISTINGS) {
     this.listings = listings.map((l) => ({ ...l }));
-    this.nextNumber = 106;
+    this.nextNumber = 107;
     this.version = 0;
   }
 
@@ -87,9 +88,14 @@ export class Market {
   static async nearMatch(title) {
     const words = String(title || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
     for (const [name, o] of Object.entries(Market.organizers())) {
-      const state = await BridgeCall.read(o.bridge, "get_hall_state", {}, name);
+      const state = await BridgeCall.read(o.bridge, "get_resale_terms", {}, name);
       const titles = [...new Set((state.events || []).map((e) => e.title))]
-        .filter((t) => t.toLowerCase().split(/[^a-z0-9]+/).some((w) => w.length >= 4 && words.some((x) => x.startsWith(w.slice(0, 4)) || w.startsWith(x.slice(0, 4)))));
+        // Two or more shared words (by their first four letters): "Fernquay Winter Orch" is
+        // near "Fernquay Winter Orchestra"; "Quay Poetry Evening" is not near "Quayside Jazz".
+        .filter((t) => {
+          const tw = t.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+          return words.filter((x) => tw.some((w) => w.slice(0, 4) === x.slice(0, 4))).length >= 2;
+        });
       if (titles.length) return { name, titles };
     }
     return null;
