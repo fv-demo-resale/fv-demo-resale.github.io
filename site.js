@@ -192,6 +192,23 @@ export class AssistantMount {
   }
 
   /**
+   * Find the page's last organizer check when it was for this draft.
+   *
+   * :param args: The publish call's arguments.
+   * :return: The check, or null when the last check was for other details or there was none.
+   */
+  static matchingCheck(args) {
+    const last = App.page.lastCheck;
+    if (!last || !last.draft) {
+      return null;
+    }
+    const want = App.page.constructor.clean(args);
+    const keys = ["organizer", "event_title", "tier_name", "quantity", "price", "date", "month_day"];
+    const same = keys.every((k) => String(last.draft[k] ?? "").toLowerCase() === String(want[k] ?? "").toLowerCase());
+    return same ? last : null;
+  }
+
+  /**
    * Give the readable details of one irreversible action, such as items, total, name,
    * email and what undoing it would cost, from the page's own read-only operations, so
    * no rule is copied here. When the operation's own check refuses the call, return
@@ -203,12 +220,12 @@ export class AssistantMount {
    */
   static async reviewDetails(action, args) {
     if (action === "publish_listing") {
-      let check;
-      try {
-        check = await App.page.market.check(args);
-      } catch (error) {
-        // Fail closed: no dialog without the organizer's answer.
-        return { refusal: "Could not check the price with the organizer's site right now. Nothing was published." };
+      // The dialog shows the organizer's answer from the check the visitor allowed in
+      // this tab. It contacts no organizer itself: publish() checks again only after the
+      // visitor confirms.
+      const check = AssistantMount.matchingCheck(args);
+      if (check === null) {
+        return { refusal: "Check this price with the organizer first, with website_check_listing_price for these exact details. Nothing was published." };
       }
       if (!check.publishable) {
         return { refusal: check.reason };
