@@ -65,7 +65,7 @@ class SiteActions {
   static checkAction() {
     return {
       name: "check_listing_price",
-      description: "Before publishing, ask the event organizer's own site whether a draft listing's price is within the organizer's published resale cap. Second Seat's code sends only the event, date, seat tier, quantity and price to the organizer's site and returns its verdict: publishable, the reason, and the organizer's numbers (face value, fees, cap per ticket, ratio). Report them as they are. Changes nothing.",
+      description: "Before publishing, ask the event organizer's own site whether a draft listing's price is within the organizer's published resale cap. Second Seat's code sends only the event, date, seat tier, quantity and price to the organizer's site and returns its verdict: publishable, the reason, and the organizer's numbers (face value, fees, cap per ticket, ratio). The page asks the visitor before it sends anything. Report them as they are. Changes nothing.",
       effect: "read",
       inputSchema: SiteActions.draftSchema(),
       execute: SiteActions.check,
@@ -76,8 +76,49 @@ class SiteActions {
    * :param args: The validated draft.
    * :return: A promise of the check.
    */
-  static check(args) {
+  static async check(args) {
+    // The check sends the draft to an organizer's site, so the visitor says yes first.
+    // The form's Check price button is the visitor's own press and needs no question.
+    const sites = Object.values(Market.organizers()).map((o) => new URL(o.site).host).join(" or ");
+    const text = `The assistant wants to ask the organizer's site (${sites}) whether this price is within its resale cap. Second Seat's code would send only the event, date, seat tier, quantity and price: ${args.event_title}, ${args.date || args.month_day || "no date"}, ${args.tier_name}, ${args.quantity} at ${args.price} GBP each. Nothing is published.`;
+    if (!await SiteActions.ask("Ask the organizer to check this price?", text)) {
+      return { ok: false, publishable: false, reason: "The visitor said no, so nothing was sent to the organizer and the price was not checked." };
+    }
     return App.page.checkDraft(args);
+  }
+
+  /**
+   * Ask the visitor in a modal dialog. Escape or Not now means no.
+   *
+   * :param title: The question.
+   * :param text: What would be sent, and where.
+   * :return: A promise of true when the visitor allows it.
+   */
+  static ask(title, text) {
+    return new Promise((resolve) => {
+      const dialog = document.createElement("dialog");
+      dialog.className = "assistant-review";
+      const heading = document.createElement("h2");
+      heading.textContent = title;
+      heading.tabIndex = -1;
+      heading.autofocus = true;
+      const body = document.createElement("p");
+      body.textContent = text;
+      const yes = document.createElement("button");
+      yes.type = "button";
+      yes.textContent = "Ask the organizer";
+      const no = document.createElement("button");
+      no.type = "button";
+      no.textContent = "Not now";
+      no.className = "assistant-decline";
+      const finish = (value) => { dialog.close(); dialog.remove(); resolve(value); };
+      yes.onclick = () => finish(true);
+      no.onclick = () => finish(false);
+      dialog.addEventListener("cancel", (event) => { event.preventDefault(); finish(false); });
+      dialog.append(heading, body, yes, no);
+      document.body.append(dialog);
+      dialog.showModal();
+    });
   }
 
   /**
