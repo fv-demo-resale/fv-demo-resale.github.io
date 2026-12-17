@@ -111,7 +111,7 @@ class MarketPage {
       badge.textContent = {
         "verified": "Within the organizer's cap for the stated tier and date",
         "unverified": "Unverified: organizer publishes no terms",
-        "not checked yet": "Asking the organizer…",
+        "not checked yet": "Not checked yet: press Check prices with the organizers",
       }[l.status] || `Organizer says: ${l.status}`;
       const h3 = document.createElement("h3");
       h3.textContent = `${l.event_title}`;
@@ -159,8 +159,20 @@ class MarketPage {
    */
   start() {
     MarketPage.renderBoard(this.market.publicListings());
-    // Every badge comes from the organizer's check made on this visit.
-    this.market.refreshStatuses().then(MarketPage.renderBoard).catch((error) => console.error(error));
+    // Every badge comes from the organizer's check made on this visit, but only after the
+    // visitor asks for it: the page contacts no organizer site on its own.
+    const refresh = document.querySelector("#board-check");
+    refresh.addEventListener("click", () => {
+      refresh.disabled = true;
+      refresh.textContent = "Checking with the organizers";
+      this.market.refreshStatuses()
+        .then(MarketPage.renderBoard)
+        .catch((error) => console.error(error))
+        .finally(() => {
+          refresh.disabled = false;
+          refresh.textContent = "Check the prices again";
+        });
+    });
     const form = document.querySelector("#sell-form");
     const organizers = document.querySelector("#sell-organizer");
     for (const name of [...Object.keys(Market.organizers()), "Other organizer"]) {
